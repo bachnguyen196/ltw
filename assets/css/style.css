@@ -683,7 +683,7 @@ footer {
   }
 }
 
-/* Dashboard: compact spacing, actionable metrics and account navigation. */
+/* Trang tổng quan */
 :root {
   --line: #e5e7eb;
   --muted: #66736c;
@@ -1044,7 +1044,7 @@ footer {
   }
 }
 
-/* Driver portal and account management. */
+/* Hồ sơ và tài khoản tài xế */
 .sidebar a.nav-item {
   text-decoration: none;
 }
@@ -1132,7 +1132,7 @@ footer {
   }
 }
 
-/* Partner registration and fleet operations workspaces. */
+/* Đăng ký và quản lý tài xế */
 .section-kicker {
   display: block;
   font-size: 10px;
@@ -1411,7 +1411,7 @@ body[data-role="public"] {
   padding-top: 19px;
   margin-top: 26px;
 }
-/* Driver onboarding */
+/* Đăng ký tài xế */
 body[data-role="driver"] {
   background: #f7f8fa;
   color: #303d39;
@@ -2048,7 +2048,7 @@ body[data-role="driver"] {
   border-radius: 8px;
   background: #fafcf6;
 }
-/* Fleet administration */
+/* Trang quản trị */
 body[data-role="admin"] {
   background: #f3f5f8;
   --orange: #287c64;
@@ -3367,7 +3367,7 @@ body[data-role="admin"] footer {
     display: none;
   }
 }
-/* Administration shares the driver's warm orange and cream palette. */
+/* Màu giao diện */
 body[data-role="admin"] {
   --orange: #ef7627;
   --ink: #353d39;
@@ -3765,7 +3765,7 @@ body[data-role="admin"] #detailModal .modal-header {
 body[data-role="admin"] #detailModal .modal-title {
   color: #9e7a4c;
 }
-/* Shared map card: area centers only. */
+/* Bản đồ khu vực */
 .area-map-card {
   margin: 20px 0;
   border: 1px solid #ecdcca;
@@ -3941,7 +3941,7 @@ body[data-role="admin"] #detailModal .modal-title {
   }
 }
 
-/* Compact driver directory: keep the list in the first viewport. */
+/* Danh sách tài xế */
 body[data-role="admin"] .topbar-title {
   font-size: 13px;
   font-weight: 600;

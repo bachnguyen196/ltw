@@ -4,7 +4,7 @@ if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit();
 }
-require_once dirname(__DIR__) . '/includes/bootstrap.php';
+require_once dirname(__DIR__, 2) . '/includes/bootstrap.php';
 $count = max(1, min(200, (int) ($argv[1] ?? 40)));
 $image = $argv[2] ?? '';
 if (!is_file($image)) {
@@ -17,10 +17,10 @@ if (!$admin || !$areas) {
 }
 $batch = strtoupper(bin2hex(random_bytes(3)));
 $name = 'document-placeholder.svg';
-if (!is_dir(dirname(__DIR__) . '/storage')) {
-    mkdir(dirname(__DIR__) . '/storage', 0700, true);
+if (!is_dir(dirname(__DIR__, 2) . '/storage')) {
+    mkdir(dirname(__DIR__, 2) . '/storage', 0700, true);
 }
-if (!copy($image, dirname(__DIR__) . '/storage/' . $name)) {
+if (!copy($image, dirname(__DIR__, 2) . '/storage/' . $name)) {
     exit("Khong luu duoc anh tai lieu.\n");
 }
 $surnames = ['Nguyễn', 'Trần', 'Lê', 'Phạm', 'Hoàng', 'Huỳnh', 'Võ', 'Đặng', 'Bùi', 'Đỗ'];

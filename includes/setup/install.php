@@ -3,7 +3,7 @@ if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit();
 }
-require_once dirname(__DIR__) . '/includes/bootstrap.php';
+require_once dirname(__DIR__, 2) . '/includes/bootstrap.php';
 try {
     if (PHP_VERSION_ID < 80100) {
         throw new RuntimeException('Can PHP 8.1 tro len.');
@@ -13,7 +13,7 @@ try {
             throw new RuntimeException("Thieu PHP extension: $ext");
         }
     }
-    $config = require dirname(__DIR__) . '/config.php';
+    $config = require dirname(__DIR__, 2) . '/config.php';
     if (!preg_match('/dbname=([a-zA-Z0-9_]+)/', $config['dsn'], $m)) {
         throw new RuntimeException('DB_DSN can co dbname hop le.');
     }
@@ -26,12 +26,12 @@ try {
         str_replace(
             'aha_drivers',
             '`' . $database . '`',
-            file_get_contents(dirname(__DIR__) . '/database.sql'),
+            file_get_contents(dirname(__DIR__, 2) . '/database.sql'),
         ),
     );
     require __DIR__ . '/restore.php';
     require __DIR__ . '/migrate.php';
-    $runtime = dirname(__DIR__) . '/.runtime';
+    $runtime = dirname(__DIR__, 2) . '/.runtime';
     if (!is_dir($runtime)) {
         mkdir($runtime, 0700, true);
     }
@@ -64,7 +64,7 @@ try {
         $argv = [
             __DIR__ . '/seed-data.php',
             '40',
-            dirname(__DIR__) . '/assets/images/document-placeholder.svg',
+            dirname(__DIR__, 2) . '/assets/images/document-placeholder.svg',
         ];
         require __DIR__ . '/seed-data.php';
     } else {

@@ -1,6 +1,11 @@
-param([switch]$NoBrowser, [switch]$Portable, [switch]$PrepareOnly)
+param([switch]$NoBrowser, [switch]$Portable, [switch]$PrepareOnly, [switch]$Package)
 $ErrorActionPreference = 'Stop'
-$projectRoot = [IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot))
+$projectRoot = $PSScriptRoot
+$setupRoot = Join-Path $projectRoot 'includes\setup'
+if ($Package) {
+    & (Join-Path $setupRoot 'bundle.ps1')
+    exit $LASTEXITCODE
+}
 $runtime = Join-Path $projectRoot '.runtime'
 New-Item -ItemType Directory -Force -Path $runtime | Out-Null
 function Test-Port([int]$Port) {
@@ -18,12 +23,11 @@ try {
     $lock = New-Object Threading.Mutex($false, "Local\NguoiVanChuyen-$instance")
     if (-not $lock.WaitOne(0)) { throw 'Mot cua so khac dang khoi dong du an. Hay doi cua so do hoan tat.' }
     $ownsLock = $true
-    . (Join-Path $PSScriptRoot 'runtime.ps1')
+    . (Join-Path $setupRoot 'runtime.ps1')
     Write-Host '[1/4] Kiem tra PHP va MySQL...'
     $xamppRoots = @($env:XAMPP_HOME, (Join-Path $projectRoot 'xampp'), 'D:\xampp', 'C:\xampp', 'E:\xampp', 'F:\xampp') | Where-Object { $_ -and (Test-Path -LiteralPath ([IO.Path]::Combine($_, 'php\php.exe')) -ErrorAction SilentlyContinue) }
     $xamppRoot = $xamppRoots | Select-Object -First 1
-    $packagedPortable = Test-Path -LiteralPath (Join-Path $runtime 'portable-mode')
-    if ($PrepareOnly -or $Portable -or $packagedPortable -or -not $xamppRoot) {
+    if ($PrepareOnly -or $Portable -or -not $xamppRoot) {
         $phpExecutable = Prepare-PortableTools
         if ($PrepareOnly) { Write-Host 'Da chuan bi du PHP, MySQL va DLL mang di.'; return }
         Start-PortableDatabase $phpExecutable $instance
@@ -46,12 +50,9 @@ try {
         Wait-Port 3306
     }
     Write-Host '[2/4] Khoi tao CSDL va du lieu mau neu can...'
-    & $phpExecutable (Join-Path $PSScriptRoot 'install.php')
+    & $phpExecutable (Join-Path $setupRoot 'install.php')
     if ($LASTEXITCODE -ne 0) { throw 'Khong khoi tao duoc CSDL. Kiem tra config.php va MySQL.' }
     Write-Host '[3/4] Khoi dong website...'
-    $normalizedRoot = $projectRoot.Replace('\','/').ToLowerInvariant()
-    $sha = [System.Security.Cryptography.SHA256]::Create()
-    try { $instance = ([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($normalizedRoot)))).Replace('-','').ToLowerInvariant() } finally { $sha.Dispose() }
     $webPort = 0
     $freePort = 0
     foreach ($candidate in 8080..8090) {
@@ -62,7 +63,7 @@ try {
                     $expectedMode = if ($env:APP_PORTABLE_DB_PORT) { 'portable' } else { 'configured' }
                     $currentMode = if ($health.database_mode) { $health.database_mode } else { 'configured' }
                     if ($currentMode -ne $expectedMode -or ($expectedMode -eq 'portable' -and [int]$health.database_port -ne [int]$env:APP_PORTABLE_DB_PORT)) {
-                        throw 'Du an dang chay voi cau hinh CSDL khac. Chay DUNG-WEB.cmd roi khoi dong lai.'
+                        throw 'Du an dang chay voi cau hinh CSDL khac. Chay stop.bat roi khoi dong lai.'
                     }
                     $webPort = $candidate; break
                 }

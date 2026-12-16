@@ -5,7 +5,7 @@ if (PHP_SAPI !== 'cli' || !getenv('APP_PORTABLE_DB_PORT')) {
     exit(1);
 }
 try {
-    $config = require dirname(__DIR__) . '/config.php';
+    $config = require dirname(__DIR__, 2) . '/config.php';
     $dsn = preg_replace('/dbname=[^;]+;?/', '', $config['dsn']);
     $options = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION];
     try {

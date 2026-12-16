@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$projectRoot = [IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot))
+$projectRoot = $PSScriptRoot
 $runtime = Join-Path $projectRoot '.runtime'
 function Get-OwnedProcess($State, [string]$Name, [string]$Argument) {
     $process = Get-Process -Id $State.pid -ErrorAction SilentlyContinue
