@@ -26,7 +26,9 @@ const labels = {
   female: "Nữ",
   other: "Khác",
 };
-const badge = (s) => `<span class="status-badge status-${esc(s)}">${esc(labels[s] || s)}</span>`;
+const badge = (s) => `
+  <span class="status-badge status-${esc(s)}">${esc(labels[s] || s)}</span>
+`;
 function expiryLabel(date) {
   if (!date) return '<span class="text-secondary">—</span>';
   const today = new Date();
@@ -35,17 +37,33 @@ function expiryLabel(date) {
   end.setDate(end.getDate() + 30);
   const expiry = new Date(date + "T00:00:00");
   const tone = expiry < today ? "expired" : expiry <= end ? "soon" : "";
-  return `<span class="expiry-date ${tone}">${esc(date)}${tone ? "<small>" + (tone === "expired" ? "Đã hết hạn" : "Sắp hết hạn") + "</small>" : ""}</span>`;
+  return `
+    <span class="expiry-date ${tone}">
+      ${esc(date)}${
+        tone
+          ? "<small>" + (tone === "expired" ? "Đã hết hạn" : "Sắp hết hạn") + "</small>"
+          : ""
+      }
+    </span>
+  `;
 }
 const media = (name) => "media.php?name=" + encodeURIComponent(name);
 const photo = (d) =>
   d.avatar_path
-    ? `<img class="driver-photo" src="${media(d.avatar_path)}" alt="Ảnh tài xế">`
-    : `<span class="driver-photo">${esc(d.full_name?.trim().split(/\s+/).pop()?.slice(0, 1) || "TX")}</span>`;
+    ? `
+        <img class="driver-photo" src="${media(d.avatar_path)}" alt="Ảnh tài xế" />
+      `
+    : `
+        <span class="driver-photo">
+          ${esc(d.full_name?.trim().split(/\s+/).pop()?.slice(0, 1) || "TX")}
+        </span>
+      `;
 // Gửi yêu cầu AJAX và trả dữ liệu JSON; lỗi được đưa về form gọi hàm.
 async function api(action, data = null, params = {}) {
   const res = await fetch(
-    action === "logout" ? "logout.php" : "api.php?" + new URLSearchParams({ action, ...params }),
+    action === "logout"
+      ? "logout.php"
+      : "api.php?" + new URLSearchParams({ action, ...params }),
     {
       method: data ? "POST" : "GET",
       headers: {
@@ -104,19 +122,42 @@ let areas = [],
   listSequence = 0;
 let editor, detail;
 const isDriverPortal = document.body.dataset.role === "driver";
-const refreshProfileDetail = (id) => (isDriverPortal ? loadDriverProfile() : showDetail(id));
-const input = (label, name, value = "", type = "text", required = false) =>
-  `<div class="col-md-6"><label class="form-label" for="field-${name}">${label}${required ? " *" : ""}</label><input class="form-control" id="field-${name}" name="${name}" type="${type}" value="${esc(value)}" ${required ? "required" : ""} ${type === "file" ? 'accept="image/jpeg,image/png,image/webp"' : ""} ${type === "number" ? 'min="0" step="0.01"' : ""}></div>`;
-const select = (label, name, options, value = "") =>
-  `<div class="col-md-6"><label class="form-label" for="field-${name}">${label}</label><select class="form-select" id="field-${name}" name="${name}">${Object.entries(
-    options,
-  )
-    .map(
-      ([k, v]) =>
-        `<option value="${esc(k)}" ${String(value) === String(k) ? "selected" : ""}>${esc(v)}</option>`,
-    )
-    .join("")}</select></div>`;
-const hidden = (name, value) => `<input type="hidden" name="${name}" value="${esc(value)}">`;
+const refreshProfileDetail = (id) =>
+  isDriverPortal ? loadDriverProfile() : showDetail(id);
+const input = (label, name, value = "", type = "text", required = false) => `
+  <div class="col-md-6">
+    <label class="form-label" for="field-${name}">${label}${required ? " *" : ""}</label>
+    <input
+      class="form-control"
+      id="field-${name}"
+      name="${name}"
+      type="${type}"
+      value="${esc(value)}"
+      ${required ? "required" : ""}
+      ${type === "file" ? 'accept="image/jpeg,image/png,image/webp"' : ""}
+      ${type === "number" ? 'min="0" step="0.01"' : ""}
+    />
+  </div>
+`;
+const select = (label, name, options, value = "") => `
+  <div class="col-md-6">
+    <label class="form-label" for="field-${name}">${label}</label>
+    <select class="form-select" id="field-${name}" name="${name}">
+      ${Object.entries(options)
+        .map(
+          ([k, v]) => `
+            <option value="${esc(k)}" ${String(value) === String(k) ? "selected" : ""}>
+              ${esc(v)}
+            </option>
+          `,
+        )
+        .join("")}
+    </select>
+  </div>
+`;
+const hidden = (name, value) => `
+  <input type="hidden" name="${name}" value="${esc(value)}" />
+`;
 function openEditor(title, action, html, callback = null) {
   $('#editorForm [type="submit"]').classList.remove("btn-danger");
   $('#editorForm [type="submit"]').classList.add("btn-primary");
@@ -147,21 +188,51 @@ async function driverEditor(d = {}) {
     d.id ? "Chỉnh sửa người vận chuyển" : "Thêm người vận chuyển",
     "driver-save",
     hidden("id", d.id || "") +
-      `<div class="row g-3">
-<div class="col-md-6">
-<label class="form-label" for="field-driver_code">Mã tài xế (tự động)</label>
-<input class="form-control" id="field-driver_code" value="${esc(d.driver_code || "")}" readonly aria-describedby="driverCodeHint">
-<small id="driverCodeHint" class="text-secondary">${d.id ? "Mã tài xế được giữ nguyên." : "Mã chính thức được cấp khi lưu; có thể thay đổi nếu có người tạo trước."}</small>
-</div>
-${input("Họ và tên", "full_name", d.full_name || "", "text", true)}
-${input("Số điện thoại", "phone", d.phone || "", "tel", true)}
-${input("Email", "email", d.email || "", "email")}
-${select("Giới tính", "gender", { male: "Nam", female: "Nữ", other: "Khác" }, d.gender || "male")}
-${input("Ngày sinh", "date_of_birth", d.date_of_birth || "", "date")}
-${select("Khu vực hoạt động", "area_id", Object.fromEntries(areas.filter((a) => Number(a.is_active)).map((a) => [a.id, a.area_name])), d.area_id)}
-${input("Ảnh đại diện (tối đa 3 MB)", "avatar", "", "file")}
-${input("Địa chỉ", "address", d.address || "")}</div>
-<p class="small text-secondary mt-3 mb-0">Hồ sơ mới được lưu ở bản nháp. Hoàn thiện thông tin, giấy tờ và phương tiện trước khi gửi xét duyệt.</p>`,
+      `
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label" for="field-driver_code">Mã tài xế (tự động)</label>
+            <input
+              class="form-control"
+              id="field-driver_code"
+              value="${esc(d.driver_code || "")}"
+              readonly
+              aria-describedby="driverCodeHint"
+            />
+            <small id="driverCodeHint" class="text-secondary">
+              ${
+                d.id
+                  ? "Mã tài xế được giữ nguyên."
+                  : "Mã chính thức được cấp khi lưu; có thể thay đổi nếu có người tạo trước."
+              }
+            </small>
+          </div>
+          ${input("Họ và tên", "full_name", d.full_name || "", "text", true)}
+          ${input("Số điện thoại", "phone", d.phone || "", "tel", true)}
+          ${input("Email", "email", d.email || "", "email")}
+          ${select(
+            "Giới tính",
+            "gender",
+            { male: "Nam", female: "Nữ", other: "Khác" },
+            d.gender || "male",
+          )}
+          ${input("Ngày sinh", "date_of_birth", d.date_of_birth || "", "date")}
+          ${select(
+            "Khu vực hoạt động",
+            "area_id",
+            Object.fromEntries(
+              areas.filter((a) => Number(a.is_active)).map((a) => [a.id, a.area_name]),
+            ),
+            d.area_id,
+          )}
+          ${input("Ảnh đại diện (tối đa 3 MB)", "avatar", "", "file")}
+          ${input("Địa chỉ", "address", d.address || "")}
+        </div>
+        <p class="small text-secondary mt-3 mb-0">
+          Hồ sơ mới được lưu ở bản nháp. Hoàn thiện thông tin, giấy tờ và phương tiện
+          trước khi gửi xét duyệt.
+        </p>
+      `,
   );
   $("#editorBody").insertAdjacentHTML(
     "beforeend",
@@ -173,8 +244,82 @@ ${input("Địa chỉ", "address", d.address || "")}</div>
 }
 function table(items) {
   if (!items.length)
-    return '<div class="empty"><strong>Không có tài xế trong danh sách này</strong>Thêm người vận chuyển hoặc thay đổi bộ lọc để xem kết quả.</div>';
-  return `<table class="table"><thead><tr><th>NGƯỜI VẬN CHUYỂN</th><th>ĐIỆN THOẠI</th><th>KHU VỰC</th><th>HỒ SƠ</th><th>HOẠT ĐỘNG</th><th>HẠN GIẤY TỜ</th><th>THAO TÁC</th></tr></thead><tbody>${items.map((d) => `<tr><td><div class="driver-cell">${photo(d)}<div><strong>${esc(d.full_name)}</strong><small>${esc(d.driver_code)}</small></div></div></td><td>${esc(d.phone)}</td><td>${esc(d.area_name)}</td><td>${badge(d.profile_status)}</td><td>${badge(d.activity_status)}</td><td>${expiryLabel(d.nearest_expiry)}</td><td>${d.deleted_at ? `<button class="btn btn-sm btn-light" data-restore="${d.id}" data-code="${esc(d.driver_code)}" data-name="${esc(d.full_name)}">Khôi phục</button>` : `<div class="driver-row-actions"><button class="btn btn-sm btn-light" data-detail="${d.id}">Chi tiết ↗</button><button class="btn btn-sm btn-outline-danger" data-delete="${d.id}" data-code="${esc(d.driver_code)}" data-name="${esc(d.full_name)}" aria-label="Xóa tài xế ${esc(d.full_name)}">Xóa</button></div>`}</td></tr>`).join("")}</tbody></table>`;
+    return `
+      <div class="empty">
+        <strong>Không có tài xế trong danh sách này</strong>
+        Thêm người vận chuyển hoặc thay đổi bộ lọc để xem kết quả.
+      </div>
+    `;
+  return `
+    <table class="table">
+      <thead>
+        <tr>
+          <th>NGƯỜI VẬN CHUYỂN</th>
+          <th>ĐIỆN THOẠI</th>
+          <th>KHU VỰC</th>
+          <th>HỒ SƠ</th>
+          <th>HOẠT ĐỘNG</th>
+          <th>HẠN GIẤY TỜ</th>
+          <th>THAO TÁC</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${items
+          .map(
+            (d) => `
+              <tr>
+                <td>
+                  <div class="driver-cell">
+                    ${photo(d)}
+                    <div>
+                      <strong>${esc(d.full_name)}</strong>
+                      <small>${esc(d.driver_code)}</small>
+                    </div>
+                  </div>
+                </td>
+                <td>${esc(d.phone)}</td>
+                <td>${esc(d.area_name)}</td>
+                <td>${badge(d.profile_status)}</td>
+                <td>${badge(d.activity_status)}</td>
+                <td>${expiryLabel(d.nearest_expiry)}</td>
+                <td>
+                  ${
+                    d.deleted_at
+                      ? `
+                        <button
+                          class="btn btn-sm btn-light"
+                          data-restore="${d.id}"
+                          data-code="${esc(d.driver_code)}"
+                          data-name="${esc(d.full_name)}"
+                        >
+                          Khôi phục
+                        </button>
+                      `
+                      : `
+                        <div class="driver-row-actions">
+                          <button class="btn btn-sm btn-light" data-detail="${d.id}">
+                            Chi tiết ↗
+                          </button>
+                          <button
+                            class="btn btn-sm btn-outline-danger"
+                            data-delete="${d.id}"
+                            data-code="${esc(d.driver_code)}"
+                            data-name="${esc(d.full_name)}"
+                            aria-label="Xóa tài xế ${esc(d.full_name)}"
+                          >
+                            Xóa
+                          </button>
+                        </div>
+                      `
+                  }
+                </td>
+              </tr>
+            `,
+          )
+          .join("")}
+      </tbody>
+    </table>
+  `;
 }
 async function refreshStats() {
   const s = await api("stats");
@@ -186,8 +331,19 @@ async function refreshStats() {
     ["Tài xế bị khóa", s.blocked, "Kiểm tra tài xế bị khóa", "⊘", "blocked", "danger"],
   ]
     .map(
-      ([title, n, note, icon, quick, tone]) =>
-        `<button type="button" class="stat-card stat-${tone}" data-quick="${quick}"><span class="stat-label">${title}<span class="stat-icon" aria-hidden="true">${icon}</span></span><span class="stat-value">${Number(n).toLocaleString("vi-VN")}</span><span class="stat-note">${note} <span aria-hidden="true">→</span></span></button>`,
+      ([title, n, note, icon, quick, tone]) => `
+        <button type="button" class="stat-card stat-${tone}" data-quick="${quick}">
+          <span class="stat-label">
+            ${title}
+            <span class="stat-icon" aria-hidden="true">${icon}</span>
+          </span>
+          <span class="stat-value">${Number(n).toLocaleString("vi-VN")}</span>
+          <span class="stat-note">
+            ${note}
+            <span aria-hidden="true">→</span>
+          </span>
+        </button>
+      `,
     )
     .join("");
   $("#countAll").textContent = s.total;
@@ -195,16 +351,50 @@ async function refreshStats() {
   $("#reviewQueue").innerHTML = s.queue.length
     ? s.queue
         .map(
-          (d) =>
-            `<div class="queue-row"><div class="driver-cell">${photo(d)}<div><strong>${esc(d.full_name)}</strong><small>${esc(d.driver_code)} · ${esc(d.area_name)}</small></div></div><div class="queue-time">Đã gửi<small>${esc((d.submitted_at || "").slice(0, 16) || "Trước cập nhật")}</small></div><button class="btn btn-sm btn-primary" data-detail="${d.id}">Xét duyệt →</button></div>`,
+          (d) => `
+            <div class="queue-row">
+              <div class="driver-cell">
+                ${photo(d)}
+                <div>
+                  <strong>${esc(d.full_name)}</strong>
+                  <small>${esc(d.driver_code)} · ${esc(d.area_name)}</small>
+                </div>
+              </div>
+              <div class="queue-time">
+                Đã gửi
+                <small>
+                  ${esc((d.submitted_at || "").slice(0, 16) || "Trước cập nhật")}
+                </small>
+              </div>
+              <button class="btn btn-sm btn-primary" data-detail="${d.id}">
+                Xét duyệt →
+              </button>
+            </div>
+          `,
         )
         .join("")
-    : '<div class="queue-empty"><span>✓</span><strong>Đã xử lý hết hồ sơ</strong><p>Hồ sơ tài xế gửi mới sẽ xuất hiện tại đây.</p></div>';
+    : `
+        <div class="queue-empty">
+          <span>✓</span>
+          <strong>Đã xử lý hết hồ sơ</strong>
+          <p>Hồ sơ tài xế gửi mới sẽ xuất hiện tại đây.</p>
+        </div>
+      `;
   $("#activityFeed").innerHTML = s.activity.length
     ? s.activity
         .map(
-          (item) =>
-            `<button class="activity-entry" data-detail="${item.driver_id}"><span class="activity-dot activity-${esc(item.decision)}"></span><span><strong>${esc(item.full_name)}</strong><small>${esc(labels[item.decision])} · ${esc(item.reviewed_at.slice(0, 16))}</small></span><b>↗</b></button>`,
+          (item) => `
+            <button class="activity-entry" data-detail="${item.driver_id}">
+              <span class="activity-dot activity-${esc(item.decision)}"></span>
+              <span>
+                <strong>${esc(item.full_name)}</strong>
+                <small>
+                  ${esc(labels[item.decision])} · ${esc(item.reviewed_at.slice(0, 16))}
+                </small>
+              </span>
+              <b>↗</b>
+            </button>
+          `,
         )
         .join("")
     : '<div class="empty">Chưa có hoạt động.</div>';
@@ -216,7 +406,28 @@ async function refreshStats() {
           const percentText = percent.toLocaleString("vi-VN", {
             maximumFractionDigits: 1,
           });
-          return `<div class="chart-row"><div class="chart-label"><span>${esc(a.area_name)}</span><strong>${a.total} tài xế <span class="chart-percent">· ${percentText}%</span></strong></div><div class="chart-track" role="meter" aria-label="${esc(a.area_name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}" aria-valuetext="${a.total} tài xế, ${percentText}% tổng đội ngũ"><div class="chart-fill" style="width:${percent}%"></div></div></div>`;
+          return `
+            <div class="chart-row">
+              <div class="chart-label">
+                <span>${esc(a.area_name)}</span>
+                <strong>
+                  ${a.total} tài xế
+                  <span class="chart-percent">· ${percentText}%</span>
+                </strong>
+              </div>
+              <div
+                class="chart-track"
+                role="meter"
+                aria-label="${esc(a.area_name)}"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="${percent}"
+                aria-valuetext="${a.total} tài xế, ${percentText}% tổng đội ngũ"
+              >
+                <div class="chart-fill" style="width:${percent}%"></div>
+              </div>
+            </div>
+          `;
         })
         .join("")
     : '<div class="empty">Chưa có khu vực.</div>';
@@ -226,7 +437,8 @@ async function refreshStats() {
   $("#attentionText").textContent = Number(s.pending)
     ? "Kiểm tra giấy tờ và phương tiện để hoàn tất phê duyệt tài xế."
     : "Các hồ sơ đã được xử lý. Bạn có thể tiếp tục theo dõi giấy tờ của đội ngũ.";
-  $("#expiryNote").textContent = `${s.expiring} giấy tờ đã hết hạn hoặc sẽ hết hạn trong 30 ngày.`;
+  $("#expiryNote").textContent =
+    `${s.expiring} giấy tờ đã hết hạn hoặc sẽ hết hạn trong 30 ngày.`;
 }
 function updateFilterControls() {
   const form = $("#filters");
@@ -247,8 +459,14 @@ async function loadDrivers(page = 1) {
   if (sequence !== listSequence) return;
   currentPage = data.page;
   if (!$("#adminAreaMap"))
-    $("#adminMapSlot").innerHTML = AreaMaps.card("adminAreaMap", "Phân bố theo khu vực đang lọc");
-  AreaMaps.render("adminAreaMap", data.selected_area ? [data.selected_area] : data.map_areas);
+    $("#adminMapSlot").innerHTML = AreaMaps.card(
+      "adminAreaMap",
+      "Phân bố theo khu vực đang lọc",
+    );
+  AreaMaps.render(
+    "adminAreaMap",
+    data.selected_area ? [data.selected_area] : data.map_areas,
+  );
   $("#listSummary").textContent =
     `${params.trash === "1" ? "Thùng rác tài xế" : "Danh sách người vận chuyển"} · ${data.total} kết quả`;
   $("#driverTable").innerHTML = table(data.items);
@@ -259,18 +477,37 @@ async function loadDrivers(page = 1) {
     b.classList.toggle("selected", selected);
     b.setAttribute("aria-pressed", selected ? "true" : "false");
   });
-  $("#resultCount").textContent = `${data.total} tài xế · Trang ${data.page}/${data.pages}`;
+  $("#resultCount").textContent =
+    `${data.total} tài xế · Trang ${data.page}/${data.pages}`;
   const start = Math.max(1, data.page - 2),
     end = Math.min(data.pages, data.page + 2);
   $("#pagination").innerHTML =
-    `<button class="btn btn-sm btn-light" data-page="${data.page - 1}" ${data.page === 1 ? "disabled" : ""}>←</button>` +
+    `<button
+      class="btn btn-sm btn-light"
+      data-page="${data.page - 1}"
+      ${data.page === 1 ? "disabled" : ""}
+    >←</button>` +
     Array.from({ length: end - start + 1 }, (_, i) => start + i)
       .map(
-        (n) =>
-          `<button class="btn btn-sm ${n === data.page ? "btn-primary" : "btn-light"}" data-page="${n}">${n}</button>`,
+        (n) => `
+          <button
+            class="btn btn-sm ${n === data.page ? "btn-primary" : "btn-light"}"
+            data-page="${n}"
+          >
+            ${n}
+          </button>
+        `,
       )
       .join("") +
-    `<button class="btn btn-sm btn-light" data-page="${data.page + 1}" ${data.page === data.pages ? "disabled" : ""}>→</button>`;
+    `
+      <button
+        class="btn btn-sm btn-light"
+        data-page="${data.page + 1}"
+        ${data.page === data.pages ? "disabled" : ""}
+      >
+        →
+      </button>
+    `;
 }
 async function loadAreas() {
   areas = await api("areas");
@@ -280,16 +517,60 @@ async function loadAreas() {
       '<option value="">Tất cả khu vực</option>' +
       areas
         .map(
-          (a) =>
-            `<option value="${a.id}">${esc(a.area_name)}${Number(a.is_active) ? "" : " (Ngừng sử dụng)"}</option>`,
+          (a) => `
+            <option value="${a.id}">
+              ${esc(a.area_name)}${Number(a.is_active) ? "" : " (Ngừng sử dụng)"}
+            </option>
+          `,
         )
         .join("");
     el.value = old;
   });
-  $("#areaTable").innerHTML =
-    `<table class="table"><thead><tr><th>MÃ KHU VỰC</th><th>TÊN KHU VỰC</th><th>MÔ TẢ</th><th>TỌA ĐỘ TRUNG TÂM</th><th>TRẠNG THÁI</th><th></th></tr></thead><tbody>${areas.map((a) => `<tr><td>${esc(a.area_code)}</td><td>${esc(a.area_name)}</td><td>${esc(a.description)}</td><td>${a.latitude !== null && a.longitude !== null ? esc(a.latitude) + ", " + esc(a.longitude) : "Chưa khai báo"}</td><td>${Number(a.is_active) ? "Đang sử dụng" : "Ngừng sử dụng"}</td><td><button class="btn btn-sm btn-light" data-area="${a.id}">Chỉnh sửa</button></td></tr>`).join("")}</tbody></table>`;
+  $("#areaTable").innerHTML = `
+    <table class="table">
+      <thead>
+        <tr>
+          <th>MÃ KHU VỰC</th>
+          <th>TÊN KHU VỰC</th>
+          <th>MÔ TẢ</th>
+          <th>TỌA ĐỘ TRUNG TÂM</th>
+          <th>TRẠNG THÁI</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        ${areas
+          .map(
+            (a) => `
+              <tr>
+                <td>${esc(a.area_code)}</td>
+                <td>${esc(a.area_name)}</td>
+                <td>${esc(a.description)}</td>
+                <td>
+                  ${
+                    a.latitude !== null && a.longitude !== null
+                      ? esc(a.latitude) + ", " + esc(a.longitude)
+                      : "Chưa khai báo"
+                  }
+                </td>
+                <td>${Number(a.is_active) ? "Đang sử dụng" : "Ngừng sử dụng"}</td>
+                <td>
+                  <button class="btn btn-sm btn-light" data-area="${a.id}">
+                    Chỉnh sửa
+                  </button>
+                </td>
+              </tr>
+            `,
+          )
+          .join("")}
+      </tbody>
+    </table>
+  `;
   if (!$("#operatingAreasMap"))
-    $("#areasMapSlot").innerHTML = AreaMaps.card("operatingAreasMap", "Tâm các khu vực hoạt động");
+    $("#areasMapSlot").innerHTML = AreaMaps.card(
+      "operatingAreasMap",
+      "Tâm các khu vực hoạt động",
+    );
   if (currentView === "areas") AreaMaps.render("operatingAreasMap", areas);
 }
 async function setView(view, preset = null) {
@@ -300,18 +581,33 @@ async function setView(view, preset = null) {
     .querySelectorAll("[data-view]")
     .forEach((el) => el.classList.toggle("active", el.dataset.view === view));
   ["dashboard", "drivers", "areas", "settings"].forEach((v) =>
-    $("#" + v + "View").classList.toggle("d-none", v !== (view === "pending" ? "drivers" : view)),
+    $("#" + v + "View").classList.toggle(
+      "d-none",
+      v !== (view === "pending" ? "drivers" : view),
+    ),
   );
   const titles = {
-    dashboard: ["Tổng quan hoạt động", "Theo dõi đội ngũ và xử lý hồ sơ tài xế tại một nơi."],
-    drivers: ["Quản lý người vận chuyển", "Tìm kiếm, cập nhật và quản lý toàn bộ đội ngũ tài xế."],
-    pending: ["Duyệt hồ sơ tài xế", "Kiểm tra giấy tờ và phương tiện trước khi phê duyệt."],
+    dashboard: [
+      "Tổng quan hoạt động",
+      "Theo dõi đội ngũ và xử lý hồ sơ tài xế tại một nơi.",
+    ],
+    drivers: [
+      "Quản lý người vận chuyển",
+      "Tìm kiếm, cập nhật và quản lý toàn bộ đội ngũ tài xế.",
+    ],
+    pending: [
+      "Duyệt hồ sơ tài xế",
+      "Kiểm tra giấy tờ và phương tiện trước khi phê duyệt.",
+    ],
     areas: ["Khu vực hoạt động", "Quản lý các địa bàn tài xế đăng ký hoạt động."],
     settings: ["Cài đặt", "Điều chỉnh không gian làm việc của bạn."],
   };
   $("#pageTitle").textContent = titles[view][0];
   $("#pageSubtitle").textContent = titles[view][1];
-  $("#addDriver").classList.toggle("d-none", !["dashboard", "drivers", "pending"].includes(view));
+  $("#addDriver").classList.toggle(
+    "d-none",
+    !["dashboard", "drivers", "pending"].includes(view),
+  );
   const filters = $("#filters");
   if (preset !== null || (previousView !== view && ["drivers", "pending"].includes(view)))
     filters.reset();
@@ -327,14 +623,20 @@ async function setView(view, preset = null) {
   } else if (view === "areas") await loadAreas();
   else if (view !== "settings") await loadDrivers();
 }
-const docImages = (names) =>
-  `<div class="doc-images">${names
-    .filter(Boolean)
-    .map(
-      (n) =>
-        `<a href="${media(n)}" target="_blank" rel="noopener"><img src="${media(n)}" alt="Ảnh giấy tờ, mở để xem đầy đủ"></a>`,
-    )
-    .join("")}</div>`;
+const docImages = (names) => `
+  <div class="doc-images">
+    ${names
+      .filter(Boolean)
+      .map(
+        (n) => `
+          <a href="${media(n)}" target="_blank" rel="noopener">
+            <img src="${media(n)}" alt="Ảnh giấy tờ, mở để xem đầy đủ" />
+          </a>
+        `,
+      )
+      .join("")}
+  </div>
+`;
 async function showDetail(id) {
   currentDriver = await api("detail", null, { id });
   const d = currentDriver,
@@ -344,17 +646,280 @@ async function showDetail(id) {
   const timeline = (items, activity = false) =>
     items
       .map(
-        (r) =>
-          `<article class="record-timeline"><span></span><div>${activity ? badge(r.old_status) + " → " + badge(r.new_status) : badge(r.decision)}<p>${esc(r.reason)}</p><small>${esc(r.admin_name || "Hệ thống")} · ${esc(r.reviewed_at || r.changed_at)}</small></div></article>`,
+        (r) => `
+          <article class="record-timeline">
+            <span></span>
+            <div>
+              ${
+                activity
+                  ? badge(r.old_status) + " → " + badge(r.new_status)
+                  : badge(r.decision)
+              }
+              <p>${esc(r.reason)}</p>
+              <small>
+                ${esc(r.admin_name || "Hệ thống")} · ${esc(r.reviewed_at || r.changed_at)}
+              </small>
+            </div>
+          </article>
+        `,
       )
       .join("") || '<p class="muted">Chưa có lịch sử.</p>';
-  $("#detailBody").innerHTML =
-    `<div class="record-layout"><div class="record-main"><div class="record-identity">${photo(d)}<div><h2>${esc(d.full_name)}</h2><span>${esc(d.driver_code)} · ${esc(d.area_name)}</span></div><button class="btn btn-sm btn-light ms-auto" data-command="edit-driver">Chỉnh sửa</button></div><nav class="record-tabs" role="group" aria-label="Nội dung hồ sơ"><button class="selected" data-record-tab="overview">Tổng quan</button><button data-record-tab="documents">Giấy tờ <b>${d.documents.length}</b></button><button data-record-tab="vehicles">Phương tiện <b>${d.vehicles.length}</b></button><button data-record-tab="history">Lịch sử</button></nav>
- <section data-record-pane="overview"><h3 class="record-section-title">Thông tin tài xế</h3><dl class="record-info"><dt>Số điện thoại</dt><dd>${esc(d.phone)}</dd><dt>Email</dt><dd>${esc(d.email || "Chưa khai báo")}</dd><dt>Ngày sinh</dt><dd>${esc(d.date_of_birth || "Chưa khai báo")}</dd><dt>Giới tính</dt><dd>${esc(labels[d.gender] || "Chưa khai báo")}</dd><dt>Địa chỉ</dt><dd>${esc(d.address || "Chưa khai báo")}</dd><dt>Ngày đăng ký</dt><dd>${esc(d.registered_at)}</dd></dl>${AreaMaps.card("recordAreaMap", "Khu vực đăng ký hoạt động")}<div class="record-completeness"><h3>Mức độ hoàn thiện hồ sơ <span>${c.completed}/${c.total}</span></h3>${c.steps.map((s) => `<div><b class="${s.complete ? "done" : "not-done"}">${s.complete ? "✓" : "!"}</b><span><strong>${esc(s.title)}</strong><small>${s.complete ? "Đã đủ thông tin" : esc(s.missing.join(", "))}</small></span></div>`).join("")}</div>${d.rejection_reason ? `<div class="alert alert-warning mt-3 small"><strong>Yêu cầu bổ sung:</strong> ${esc(d.rejection_reason)}</div>` : ""}</section>
- <section data-record-pane="documents" class="d-none"><div class="panel-heading"><h3 class="record-section-title">Tài liệu xác minh</h3><button class="btn btn-sm btn-light" data-command="document">+ Bổ sung</button></div><div class="doc-grid">${d.documents.map((doc) => `<article class="doc-card"><h4>${esc(labels[doc.document_type])}</h4>${badge(doc.verification_status)}<dl class="doc-info"><dt>Số giấy tờ</dt><dd>${esc(doc.document_number)}</dd>${doc.license_class ? `<dt>Hạng</dt><dd>${esc(doc.license_class)}</dd>` : ""}<dt>Ngày cấp</dt><dd>${esc(doc.issued_date || "Chưa có")}</dd><dt>Hết hạn</dt><dd>${doc.expiry_date ? expiryLabel(doc.expiry_date) : "Không ghi"}</dd></dl>${docImages([doc.front_image_path, doc.back_image_path])}<button class="btn btn-sm btn-light mt-3" data-document="${doc.id}">Chỉnh sửa</button></article>`).join("") || '<div class="empty">Chưa có giấy tờ.</div>'}</div></section>
- <section data-record-pane="vehicles" class="d-none"><div class="panel-heading"><h3 class="record-section-title">Phương tiện đăng ký</h3><button class="btn btn-sm btn-light" data-command="vehicle">+ Thêm phương tiện</button></div>${d.vehicles.map((v) => `<article class="record-vehicle"><span class="record-vehicle-icon">▰</span><div><h4>${esc(v.license_plate)}</h4><p>${esc(labels[v.vehicle_type])} · ${esc(v.brand)} ${esc(v.model)}</p><small>${esc(labels[v.status])} · ${esc(v.load_capacity_kg || 0)} kg</small>${docImages([v.registration_image_path])}</div><button class="btn btn-sm btn-light ms-auto" data-vehicle="${v.id}">Chỉnh sửa</button></article>`).join("") || '<div class="empty">Chưa có phương tiện.</div>'}</section>
- <section data-record-pane="history" class="d-none"><h3 class="record-section-title">Lịch sử xóa / khôi phục</h3>${(d.deletion_history || []).map((h) => `<article class="record-timeline"><span></span><div><strong>${h.action === "delete" ? "Xóa vào thùng rác" : "Khôi phục hồ sơ"}</strong><p>${esc(h.reason)}</p><small>${esc(h.admin_name)} · ${esc(h.created_at)}</small></div></article>`).join("") || '<p class="muted">Chưa có thao tác.</p>'}<h3 class="record-section-title">Lịch sử hồ sơ</h3>${timeline(d.reviews)}<h3 class="record-section-title mt-4">Lịch sử hoạt động</h3>${timeline(d.history, true)}</section></div>
- <aside class="record-sidebar"><span class="section-kicker">TRẠNG THÁI HỒ SƠ</span><div class="record-status">${badge(d.profile_status)}</div><dl class="record-meta"><dt>Gửi xét duyệt</dt><dd>${esc(d.submitted_at || "Chưa gửi hồ sơ")}</dd><dt>Tình trạng hợp tác</dt><dd>${badge(d.activity_status)}</dd></dl><div class="record-actions"><button class="btn btn-outline-danger" data-delete="${d.id}" data-code="${esc(d.driver_code)}" data-name="${esc(d.full_name)}">Xóa tài xế</button>${d.profile_status === "pending" ? `<button class="btn btn-primary" data-command="approve" ${c.ready ? "" : 'disabled title="Hồ sơ còn thiếu thông tin"'}>✓ Phê duyệt hồ sơ</button><button class="btn btn-light" data-command="reject">Yêu cầu bổ sung</button>` : ["draft", "rejected"].includes(d.profile_status) ? `<button class="btn btn-primary" data-command="submit-profile" ${c.ready ? "" : "disabled"}>Gửi hồ sơ xét duyệt →</button><small>${c.ready ? "Hồ sơ đủ thông tin để gửi." : "Cần hoàn thiện các mục còn thiếu trước khi gửi."}</small>` : '<p class="record-approved-note">✓ Hồ sơ đã được duyệt.</p>'}<button class="btn btn-light" data-command="status">Quản lý trạng thái hợp tác</button></div><div class="record-account"><span class="section-kicker">TÀI KHOẢN ĐĂNG NHẬP</span><strong>${a ? esc(a.username) : "Chưa cấp tài khoản"}</strong><small>${a ? (Number(a.is_active) ? "Cho phép đăng nhập" : "Đang khóa đăng nhập") : "Tài xế có thể tự đăng ký hoặc được Admin cấp."}</small><button class="btn btn-sm btn-light" data-command="driver-account">${a ? "Quản lý tài khoản" : "Cấp tài khoản"}</button></div><div class="record-note">Khi lưu thay đổi giấy tờ hoặc phương tiện, hồ sơ trở về bản nháp và cần gửi xét duyệt lại.</div></aside></div>`;
+  $("#detailBody").innerHTML = `
+    <div class="record-layout">
+      <div class="record-main">
+        <div class="record-identity">
+          ${photo(d)}
+          <div>
+            <h2>${esc(d.full_name)}</h2>
+            <span>${esc(d.driver_code)} · ${esc(d.area_name)}</span>
+          </div>
+          <button class="btn btn-sm btn-light ms-auto" data-command="edit-driver">
+            Chỉnh sửa
+          </button>
+        </div>
+        <nav class="record-tabs" role="group" aria-label="Nội dung hồ sơ">
+          <button class="selected" data-record-tab="overview">Tổng quan</button>
+          <button data-record-tab="documents">
+            Giấy tờ
+            <b>${d.documents.length}</b>
+          </button>
+          <button data-record-tab="vehicles">
+            Phương tiện
+            <b>${d.vehicles.length}</b>
+          </button>
+          <button data-record-tab="history">Lịch sử</button>
+        </nav>
+        <section data-record-pane="overview">
+          <h3 class="record-section-title">Thông tin tài xế</h3>
+          <dl class="record-info">
+            <dt>Số điện thoại</dt>
+            <dd>${esc(d.phone)}</dd>
+            <dt>Email</dt>
+            <dd>${esc(d.email || "Chưa khai báo")}</dd>
+            <dt>Ngày sinh</dt>
+            <dd>${esc(d.date_of_birth || "Chưa khai báo")}</dd>
+            <dt>Giới tính</dt>
+            <dd>${esc(labels[d.gender] || "Chưa khai báo")}</dd>
+            <dt>Địa chỉ</dt>
+            <dd>${esc(d.address || "Chưa khai báo")}</dd>
+            <dt>Ngày đăng ký</dt>
+            <dd>${esc(d.registered_at)}</dd>
+          </dl>
+          ${AreaMaps.card("recordAreaMap", "Khu vực đăng ký hoạt động")}
+          <div class="record-completeness">
+            <h3>
+              Mức độ hoàn thiện hồ sơ
+              <span>${c.completed}/${c.total}</span>
+            </h3>
+            ${c.steps
+              .map(
+                (s) => `
+                  <div>
+                    <b class="${s.complete ? "done" : "not-done"}">
+                      ${s.complete ? "✓" : "!"}
+                    </b>
+                    <span>
+                      <strong>${esc(s.title)}</strong>
+                      <small>
+                        ${s.complete ? "Đã đủ thông tin" : esc(s.missing.join(", "))}
+                      </small>
+                    </span>
+                  </div>
+                `,
+              )
+              .join("")}
+          </div>
+          ${
+            d.rejection_reason
+              ? `
+                <div class="alert alert-warning mt-3 small">
+                  <strong>Yêu cầu bổ sung:</strong>
+                  ${esc(d.rejection_reason)}
+                </div>
+              `
+              : ""
+          }
+        </section>
+        <section data-record-pane="documents" class="d-none">
+          <div class="panel-heading">
+            <h3 class="record-section-title">Tài liệu xác minh</h3>
+            <button class="btn btn-sm btn-light" data-command="document">
+              + Bổ sung
+            </button>
+          </div>
+          <div class="doc-grid">
+            ${
+              d.documents
+                .map(
+                  (doc) => `
+                  <article class="doc-card">
+                    <h4>${esc(labels[doc.document_type])}</h4>
+                    ${badge(doc.verification_status)}
+                    <dl class="doc-info">
+                      <dt>Số giấy tờ</dt>
+                      <dd>${esc(doc.document_number)}</dd>
+                      ${
+                        doc.license_class
+                          ? `
+                            <dt>Hạng</dt>
+                            <dd>${esc(doc.license_class)}</dd>
+                          `
+                          : ""
+                      }
+                      <dt>Ngày cấp</dt>
+                      <dd>${esc(doc.issued_date || "Chưa có")}</dd>
+                      <dt>Hết hạn</dt>
+                      <dd>
+                        ${doc.expiry_date ? expiryLabel(doc.expiry_date) : "Không ghi"}
+                      </dd>
+                    </dl>
+                    ${docImages([doc.front_image_path, doc.back_image_path])}
+                    <button class="btn btn-sm btn-light mt-3" data-document="${doc.id}">
+                      Chỉnh sửa
+                    </button>
+                  </article>
+                `,
+                )
+                .join("") || '<div class="empty">Chưa có giấy tờ.</div>'
+            }
+          </div>
+        </section>
+        <section data-record-pane="vehicles" class="d-none">
+          <div class="panel-heading">
+            <h3 class="record-section-title">Phương tiện đăng ký</h3>
+            <button class="btn btn-sm btn-light" data-command="vehicle">
+              + Thêm phương tiện
+            </button>
+          </div>
+          ${
+            d.vehicles
+              .map(
+                (v) => `
+                <article class="record-vehicle">
+                  <span class="record-vehicle-icon">▰</span>
+                  <div>
+                    <h4>${esc(v.license_plate)}</h4>
+                    <p>
+                      ${esc(labels[v.vehicle_type])} · ${esc(v.brand)} ${esc(v.model)}
+                    </p>
+                    <small>
+                      ${esc(labels[v.status])} · ${esc(v.load_capacity_kg || 0)} kg
+                    </small>
+                    ${docImages([v.registration_image_path])}
+                  </div>
+                  <button class="btn btn-sm btn-light ms-auto" data-vehicle="${v.id}">
+                    Chỉnh sửa
+                  </button>
+                </article>
+              `,
+              )
+              .join("") || '<div class="empty">Chưa có phương tiện.</div>'
+          }
+        </section>
+        <section data-record-pane="history" class="d-none">
+          <h3 class="record-section-title">Lịch sử xóa / khôi phục</h3>
+          ${
+            (d.deletion_history || [])
+              .map(
+                (h) => `
+                <article class="record-timeline">
+                  <span></span>
+                  <div>
+                    <strong>
+                      ${h.action === "delete" ? "Xóa vào thùng rác" : "Khôi phục hồ sơ"}
+                    </strong>
+                    <p>${esc(h.reason)}</p>
+                    <small>${esc(h.admin_name)} · ${esc(h.created_at)}</small>
+                  </div>
+                </article>
+              `,
+              )
+              .join("") || '<p class="muted">Chưa có thao tác.</p>'
+          }
+          <h3 class="record-section-title">Lịch sử hồ sơ</h3>
+          ${timeline(d.reviews)}
+          <h3 class="record-section-title mt-4">Lịch sử hoạt động</h3>
+          ${timeline(d.history, true)}
+        </section>
+      </div>
+      <aside class="record-sidebar">
+        <span class="section-kicker">TRẠNG THÁI HỒ SƠ</span>
+        <div class="record-status">${badge(d.profile_status)}</div>
+        <dl class="record-meta">
+          <dt>Gửi xét duyệt</dt>
+          <dd>${esc(d.submitted_at || "Chưa gửi hồ sơ")}</dd>
+          <dt>Tình trạng hợp tác</dt>
+          <dd>${badge(d.activity_status)}</dd>
+        </dl>
+        <div class="record-actions">
+          <button
+            class="btn btn-outline-danger"
+            data-delete="${d.id}"
+            data-code="${esc(d.driver_code)}"
+            data-name="${esc(d.full_name)}"
+          >
+            Xóa tài xế
+          </button>
+          ${
+            d.profile_status === "pending"
+              ? `
+                <button
+                  class="btn btn-primary"
+                  data-command="approve"
+                  ${c.ready ? "" : 'disabled title="Hồ sơ còn thiếu thông tin"'}
+                >
+                  ✓ Phê duyệt hồ sơ
+                </button>
+                <button class="btn btn-light" data-command="reject">
+                  Yêu cầu bổ sung
+                </button>
+              `
+              : ["draft", "rejected"].includes(d.profile_status)
+                ? `
+                  <button
+                    class="btn btn-primary"
+                    data-command="submit-profile"
+                    ${c.ready ? "" : "disabled"}
+                  >
+                    Gửi hồ sơ xét duyệt →
+                  </button>
+                  <small>
+                    ${
+                      c.ready
+                        ? "Hồ sơ đủ thông tin để gửi."
+                        : "Cần hoàn thiện các mục còn thiếu trước khi gửi."
+                    }
+                  </small>
+                `
+                : '<p class="record-approved-note">✓ Hồ sơ đã được duyệt.</p>'
+          }
+          <button class="btn btn-light" data-command="status">
+            Quản lý trạng thái hợp tác
+          </button>
+        </div>
+        <div class="record-account">
+          <span class="section-kicker">TÀI KHOẢN ĐĂNG NHẬP</span>
+          <strong>${a ? esc(a.username) : "Chưa cấp tài khoản"}</strong>
+          <small>
+            ${
+              a
+                ? Number(a.is_active)
+                  ? "Cho phép đăng nhập"
+                  : "Đang khóa đăng nhập"
+                : "Tài xế có thể tự đăng ký hoặc được Admin cấp."
+            }
+          </small>
+          <button class="btn btn-sm btn-light" data-command="driver-account">
+            ${a ? "Quản lý tài khoản" : "Cấp tài khoản"}
+          </button>
+        </div>
+        <div class="record-note">
+          Khi lưu thay đổi giấy tờ hoặc phương tiện, hồ sơ trở về bản nháp và cần gửi xét
+          duyệt lại.
+        </div>
+      </aside>
+    </div>
+  `;
   AreaMaps.render("recordAreaMap", [
     {
       id: d.area_id,
@@ -372,7 +937,40 @@ function documentEditor(doc = {}) {
     "Bổ sung giấy tờ",
     "document-save",
     hidden("driver_id", currentDriver.id) +
-      `<div class="row g-3">${select("Loại giấy tờ", "document_type", { identity: "CCCD / Căn cước", license: "Giấy phép lái xe" }, doc.document_type || "identity")}${input("Số giấy tờ", "document_number", doc.document_number || "", "text", true)}${input("Hạng giấy phép (nếu có)", "license_class", doc.license_class || "")}${input("Ngày cấp", "issued_date", doc.issued_date || "", "date")}${input("Ngày hết hạn (nếu có)", "expiry_date", doc.expiry_date || "", "date")}${input("Ảnh mặt trước", "front_image", "", "file")}${input("Ảnh mặt sau", "back_image", "", "file")}</div><p class="small text-secondary mt-3">Mỗi tài xế có một bản ghi cho mỗi loại giấy tờ. Để trống ảnh để giữ ảnh hiện tại. Mỗi ảnh tối đa 3 MB.</p>`,
+      `
+        <div class="row g-3">
+          ${select(
+            "Loại giấy tờ",
+            "document_type",
+            { identity: "CCCD / Căn cước", license: "Giấy phép lái xe" },
+            doc.document_type || "identity",
+          )}${input(
+            "Số giấy tờ",
+            "document_number",
+            doc.document_number || "",
+            "text",
+            true,
+          )}${input(
+            "Hạng giấy phép (nếu có)",
+            "license_class",
+            doc.license_class || "",
+          )}${input("Ngày cấp", "issued_date", doc.issued_date || "", "date")}${input(
+            "Ngày hết hạn (nếu có)",
+            "expiry_date",
+            doc.expiry_date || "",
+            "date",
+          )}${input("Ảnh mặt trước", "front_image", "", "file")}${input(
+            "Ảnh mặt sau",
+            "back_image",
+            "",
+            "file",
+          )}
+        </div>
+        <p class="small text-secondary mt-3">
+          Mỗi tài xế có một bản ghi cho mỗi loại giấy tờ. Để trống ảnh để giữ ảnh hiện
+          tại. Mỗi ảnh tối đa 3 MB.
+        </p>
+      `,
     () => refreshProfileDetail(currentDriver.id),
   );
 }
@@ -382,7 +980,36 @@ function vehicleEditor(v = {}) {
     "vehicle-save",
     hidden("driver_id", currentDriver.id) +
       hidden("id", v.id || "") +
-      `<div class="row g-3">${select("Loại xe", "vehicle_type", { motorbike: "Xe máy", car: "Ô tô", truck: "Xe tải" }, v.vehicle_type || "motorbike")}${input("Biển số", "license_plate", v.license_plate || "", "text", true)}${input("Hãng xe", "brand", v.brand || "")}${input("Dòng xe", "model", v.model || "")}${input("Tải trọng (kg)", "load_capacity_kg", v.load_capacity_kg || "", "number")}${select("Tình trạng", "status", { in_use: "Đang sử dụng", maintenance: "Bảo trì", inactive: "Ngừng sử dụng" }, v.status || "in_use")}${input("Ảnh đăng ký xe (tối đa 3 MB)", "registration_image", "", "file")}</div>`,
+      `
+        <div class="row g-3">
+          ${select(
+            "Loại xe",
+            "vehicle_type",
+            { motorbike: "Xe máy", car: "Ô tô", truck: "Xe tải" },
+            v.vehicle_type || "motorbike",
+          )}${input(
+            "Biển số",
+            "license_plate",
+            v.license_plate || "",
+            "text",
+            true,
+          )}${input("Hãng xe", "brand", v.brand || "")}${input(
+            "Dòng xe",
+            "model",
+            v.model || "",
+          )}${input(
+            "Tải trọng (kg)",
+            "load_capacity_kg",
+            v.load_capacity_kg || "",
+            "number",
+          )}${select(
+            "Tình trạng",
+            "status",
+            { in_use: "Đang sử dụng", maintenance: "Bảo trì", inactive: "Ngừng sử dụng" },
+            v.status || "in_use",
+          )}${input("Ảnh đăng ký xe (tối đa 3 MB)", "registration_image", "", "file")}
+        </div>
+      `,
     () => refreshProfileDetail(currentDriver.id),
   );
 }
@@ -391,7 +1018,35 @@ function areaEditor(a = {}) {
     a.id ? "Sửa khu vực" : "Thêm khu vực",
     "area-save",
     hidden("id", a.id || "") +
-      `<div class="row g-3">${input("Mã khu vực", "area_code", a.area_code || "", "text", true)}${input("Tên khu vực", "area_name", a.area_name || "", "text", true)}${input("Mô tả", "description", a.description || "")}${select("Trạng thái", "is_active", { 1: "Đang sử dụng", 0: "Ngừng sử dụng" }, a.is_active ?? 1)}${input("Vĩ độ tâm khu vực", "latitude", a.latitude ?? "", "number", true)}${input("Kinh độ tâm khu vực", "longitude", a.longitude ?? "", "number", true)}</div>${AreaMaps.card("areaEditorMap", "Khai báo tọa độ trung tâm")}`,
+      `
+        <div class="row g-3">
+          ${input("Mã khu vực", "area_code", a.area_code || "", "text", true)}${input(
+            "Tên khu vực",
+            "area_name",
+            a.area_name || "",
+            "text",
+            true,
+          )}${input("Mô tả", "description", a.description || "")}${select(
+            "Trạng thái",
+            "is_active",
+            { 1: "Đang sử dụng", 0: "Ngừng sử dụng" },
+            a.is_active ?? 1,
+          )}${input(
+            "Vĩ độ tâm khu vực",
+            "latitude",
+            a.latitude ?? "",
+            "number",
+            true,
+          )}${input(
+            "Kinh độ tâm khu vực",
+            "longitude",
+            a.longitude ?? "",
+            "number",
+            true,
+          )}
+        </div>
+        ${AreaMaps.card("areaEditorMap", "Khai báo tọa độ trung tâm")}
+      `,
   );
   AreaMaps.editor(
     "areaEditorMap",
@@ -406,7 +1061,40 @@ function driverDeletionEditor(id, code, name, restore = false) {
     restore ? "Khôi phục tài xế" : "Xóa tài xế",
     restore ? "driver-restore" : "driver-delete",
     hidden("driver_id", id) +
-      `<p><strong>${esc(name)} · ${esc(code)}</strong></p><p class="small">${restore ? "Hồ sơ sẽ trở lại danh sách. Admin cần kiểm tra và cấp lại quyền đăng nhập; tài xế đang hoạt động sẽ chuyển sang chưa hoạt động." : "Tài xế sẽ được chuyển vào thùng rác, ẩn khỏi danh sách, thống kê và bản đồ; tài khoản ngừng truy cập ngay. Giấy tờ và lịch sử vẫn được giữ để có thể khôi phục."}</p><label class="form-label" for="deletionReason">Lý do *</label><textarea id="deletionReason" name="reason" class="form-control" required maxlength="500" rows="3"></textarea><label class="form-label mt-3" for="confirmDriverCode">Nhập mã ${esc(code)} để xác nhận *</label><input id="confirmDriverCode" name="confirm_code" class="form-control" required autocomplete="off">`,
+      `
+        <p><strong>${esc(name)} · ${esc(code)}</strong></p>
+        <p class="small">
+          ${
+            restore
+              ? "Hồ sơ sẽ trở lại danh sách. " +
+                "Admin cần kiểm tra và cấp lại quyền đăng nhập; " +
+                "tài xế đang hoạt động sẽ chuyển sang chưa hoạt động."
+              : "Tài xế sẽ được chuyển vào thùng rác, " +
+                "ẩn khỏi danh sách, thống kê và bản đồ; " +
+                "tài khoản ngừng truy cập ngay. " +
+                "Giấy tờ và lịch sử vẫn được giữ để có thể khôi phục."
+          }
+        </p>
+        <label class="form-label" for="deletionReason">Lý do *</label>
+        <textarea
+          id="deletionReason"
+          name="reason"
+          class="form-control"
+          required
+          maxlength="500"
+          rows="3"
+        ></textarea>
+        <label class="form-label mt-3" for="confirmDriverCode">
+          Nhập mã ${esc(code)} để xác nhận *
+        </label>
+        <input
+          id="confirmDriverCode"
+          name="confirm_code"
+          class="form-control"
+          required
+          autocomplete="off"
+        />
+      `,
   );
   const button = $('#editorForm [type="submit"]');
   button.textContent = restore ? "Khôi phục tài xế" : "Xác nhận xóa";
@@ -419,7 +1107,28 @@ function driverAccountEditor() {
     a.username ? "Quản lý tài khoản tài xế" : "Cấp tài khoản tài xế",
     "driver-account-save",
     hidden("driver_id", currentDriver.id) +
-      `<div class="row g-3">${input("Tên đăng nhập", "username", a.username || "", "text", true)}${input(a.username ? "Mật khẩu mới (để trống để giữ nguyên)" : "Mật khẩu (ít nhất 10 ký tự)", "password", "", "password", !a.username)}${select("Quyền đăng nhập", "is_active", { 1: "Cho phép đăng nhập", 0: "Khóa đăng nhập" }, a.is_active ?? 1)}</div><p class="small text-secondary mt-3">Tài khoản chỉ truy cập hồ sơ của tài xế này. Khóa đăng nhập độc lập với trạng thái hợp tác.</p>`,
+      `
+        <div class="row g-3">
+          ${input("Tên đăng nhập", "username", a.username || "", "text", true)}${input(
+            a.username
+              ? "Mật khẩu mới (để trống để giữ nguyên)"
+              : "Mật khẩu (ít nhất 10 ký tự)",
+            "password",
+            "",
+            "password",
+            !a.username,
+          )}${select(
+            "Quyền đăng nhập",
+            "is_active",
+            { 1: "Cho phép đăng nhập", 0: "Khóa đăng nhập" },
+            a.is_active ?? 1,
+          )}
+        </div>
+        <p class="small text-secondary mt-3">
+          Tài khoản chỉ truy cập hồ sơ của tài xế này. Khóa đăng nhập độc lập với trạng
+          thái hợp tác.
+        </p>
+      `,
     () => showDetail(currentDriver.id),
   );
 }
@@ -445,7 +1154,8 @@ if ($("#dashboardView")) {
       bootstrap.Toast.getOrCreateInstance($("#successToast")).show();
       await loadAreas();
       await refreshStats();
-      if (currentView === "drivers" || currentView === "pending") await loadDrivers(currentPage);
+      if (currentView === "drivers" || currentView === "pending")
+        await loadDrivers(currentPage);
       else if (currentView === "dashboard")
         $("#recentDrivers").innerHTML = table((await api("drivers")).items.slice(0, 5));
       if (callback) await callback();
@@ -467,7 +1177,9 @@ if ($("#dashboardView")) {
   $("#addArea").onclick = () => areaEditor();
   $("#goPending").onclick = run(() => setView("pending"));
   $("#allDrivers").onclick = run(() => setView("drivers", {}));
-  $("#goExpiring").onclick = run(() => setView("drivers", { document_expiry: "attention" }));
+  $("#goExpiring").onclick = run(() =>
+    setView("drivers", { document_expiry: "attention" }),
+  );
   $("#adminExpiryShortcut").onclick = run(() =>
     setView("drivers", { document_expiry: "attention" }),
   );
@@ -510,8 +1222,16 @@ if ($("#dashboardView")) {
   );
   $("#accountButton").onclick = run(async () => {
     const account = await api("account");
-    $("#accountBody").innerHTML =
-      `<dl class="settings-info"><dt>Họ và tên</dt><dd>${esc(account.full_name)}</dd><dt>Tên đăng nhập</dt><dd>${esc(account.username)}</dd><dt>Vai trò</dt><dd>Quản trị viên</dd></dl>`;
+    $("#accountBody").innerHTML = `
+      <dl class="settings-info">
+        <dt>Họ và tên</dt>
+        <dd>${esc(account.full_name)}</dd>
+        <dt>Tên đăng nhập</dt>
+        <dd>${esc(account.username)}</dd>
+        <dt>Vai trò</dt>
+        <dd>Quản trị viên</dd>
+      </dl>
+    `;
     bootstrap.Modal.getOrCreateInstance($("#accountModal")).show();
   });
   $("#settingsButton").onclick = run(() => setView("settings"));
@@ -564,9 +1284,13 @@ if ($("#dashboardView")) {
       if (b.dataset.page) await loadDrivers(Number(b.dataset.page));
       if (b.dataset.area) areaEditor(areas.find((a) => String(a.id) === b.dataset.area));
       if (b.dataset.document)
-        documentEditor(currentDriver.documents.find((d) => String(d.id) === b.dataset.document));
+        documentEditor(
+          currentDriver.documents.find((d) => String(d.id) === b.dataset.document),
+        );
       if (b.dataset.vehicle)
-        vehicleEditor(currentDriver.vehicles.find((v) => String(v.id) === b.dataset.vehicle));
+        vehicleEditor(
+          currentDriver.vehicles.find((v) => String(v.id) === b.dataset.vehicle),
+        );
       if (b.dataset.command) {
         const cmd = b.dataset.command;
         if (cmd === "submit-profile") {
@@ -589,7 +1313,23 @@ if ($("#dashboardView")) {
             "review",
             hidden("driver_id", currentDriver.id) +
               hidden("decision", cmd === "approve" ? "approved" : "rejected") +
-              `<p class="small text-secondary">${cmd === "approve" ? "Kiểm tra giấy tờ còn hạn, ảnh hai mặt và đăng ký phương tiện trước khi duyệt." : "Nhập lý do để lưu vào hồ sơ và lịch sử."}</p><label class="form-label">Nhận xét / Lý do *</label><textarea name="reason" class="form-control" required maxlength="500" rows="3"></textarea>`,
+              `
+                <p class="small text-secondary">
+                  ${
+                    cmd === "approve"
+                      ? "Kiểm tra giấy tờ còn hạn, ảnh hai mặt và đăng ký phương tiện trước khi duyệt."
+                      : "Nhập lý do để lưu vào hồ sơ và lịch sử."
+                  }
+                </p>
+                <label class="form-label">Nhận xét / Lý do *</label>
+                <textarea
+                  name="reason"
+                  class="form-control"
+                  required
+                  maxlength="500"
+                  rows="3"
+                ></textarea>
+              `,
             () => refreshProfileDetail(currentDriver.id),
           );
         if (cmd === "status")
@@ -597,7 +1337,30 @@ if ($("#dashboardView")) {
             "Thay đổi trạng thái hoạt động",
             "status",
             hidden("driver_id", currentDriver.id) +
-              `<div class="row g-3">${select("Trạng thái mới", "activity_status", { inactive: "Chưa hoạt động", active: "Đang hoạt động", suspended: "Tạm ngưng", blocked: "Bị khóa", resigned: "Đã nghỉ" }, currentDriver.activity_status)}</div><label class="form-label mt-3">Lý do *</label><textarea name="reason" class="form-control" maxlength="500" required rows="3"></textarea>`,
+              `
+                <div class="row g-3">
+                  ${select(
+                    "Trạng thái mới",
+                    "activity_status",
+                    {
+                      inactive: "Chưa hoạt động",
+                      active: "Đang hoạt động",
+                      suspended: "Tạm ngưng",
+                      blocked: "Bị khóa",
+                      resigned: "Đã nghỉ",
+                    },
+                    currentDriver.activity_status,
+                  )}
+                </div>
+                <label class="form-label mt-3">Lý do *</label>
+                <textarea
+                  name="reason"
+                  class="form-control"
+                  maxlength="500"
+                  required
+                  rows="3"
+                ></textarea>
+              `,
             () => refreshProfileDetail(currentDriver.id),
           );
       }
@@ -607,7 +1370,17 @@ if ($("#dashboardView")) {
     openEditor(
       "Đổi mật khẩu",
       "password",
-      `<div class="row g-3">${input("Mật khẩu hiện tại", "current_password", "", "password", true)}${input("Mật khẩu mới (ít nhất 10 ký tự)", "new_password", "", "password", true)}</div>`,
+      `
+        <div class="row g-3">
+          ${input("Mật khẩu hiện tại", "current_password", "", "password", true)}${input(
+            "Mật khẩu mới (ít nhất 10 ký tự)",
+            "new_password",
+            "",
+            "password",
+            true,
+          )}
+        </div>
+      `,
     );
   $("#logoutButton").onclick = run(async () => {
     await api("logout", new FormData());
