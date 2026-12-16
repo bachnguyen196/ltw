@@ -1,0 +1,12 @@
+Options -Indexes
+<FilesMatch "^(\..*|config(?:\.local)?\.php|app\.php|setup\.php|migrate\.php|auth-page\.php|driver-page\.php|bootstrap-local\.php|seed-data\.php|router\.php|database\.sql|README\.md|.*\.(ps1|cmd))$">
+Require all denied
+</FilesMatch>
+RewriteEngine On
+RewriteRule (^|/)\. - [F,L]
+RewriteRule ^storage(?:/|$) - [F,L]
+RewriteRule ^tests(?:/|$) - [F,L]
+
+RewriteRule ^scripts(?:/|$) - [F,L]
+
+RewriteRule ^includes(?:/|$) - [F,L]

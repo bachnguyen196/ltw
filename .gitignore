@@ -1,0 +1,10 @@
+/storage/*
+!/storage/.htaccess
+*.log
+/.runtime/
+
+/config.local.php
+/scripts/data.json
+*.zip
+.env
+.env.*
